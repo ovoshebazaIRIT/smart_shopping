@@ -1,111 +1,128 @@
-import sys
-import os
 import re
+import json
 import time
-
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from playwright.sync_api import sync_playwright
-from database import SessionLocal, ItemDB
-
-
-def save_to_postgres(items: list):
-    """Сохраняет собранные товары с Ozon в базу данных PostgreSQL"""
-    db = SessionLocal()
-    try:
-        for item in items:
-            db_item = ItemDB(
-                name=item["title"],
-                shop_name="Ozon",
-                price=item["price"]
-            )
-            db.add(db_item)
-        db.commit()
-        print(f"[Ozon] Успешно сохранено в БД: {len(items)} товаров.")
-    except Exception as e:
-        db.rollback()
-        print("[Ozon] Ошибка при записи в PostgreSQL:", e)
-    finally:
-        db.close()
+import urllib.parse
+from typing import List, Dict
+from playwright.sync_api import sync_playwright, Response
+from parsers.base_parser import BaseStoreParser
 
 
-def parse_ozon(query: str, limit: int = 10) -> list:
-    """Подключается к уже открытому реальному браузеру Chrome и парсит Ozon"""
-    results = []
+class OzonParser(BaseStoreParser):
+    SHOP_NAME = "Ozon"
+    BASE_URL = "https://www.ozon.\u0072\u0075"
 
-    with sync_playwright() as p:
+    def __init__(self, debug_port: int = 9222):
+        super().__init__(debug_port=debug_port)
+        self._api_items: List[Dict] = []
+
+    def _intercept_api(self, response: Response) -> None:
+        if "entrypoint-api.bx/page/json/v2" not in response.url or response.status != 200:
+            return
+
         try:
-            # Подключаемся к вашему реальному окну Chrome, открытому на порту 9222
-            browser = p.chromium.connect_over_cdp("http://localhost:9222")
-            context = browser.contexts[0]
-            page = context.pages[0] if context.pages else context.new_page()
-            ozon_domain = "https://www." + "ozon" + "." + "\u0072\u0075" + "/"
-            page.goto(ozon_domain, wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_timeout(3000)
-
-            # Находим поисковую строку и вводим запрос
-            search_input = page.locator("input[name='text']").first
-            search_input.wait_for(state="visible", timeout=15000)
-            search_input.click()
-            search_input.fill(query)
-            page.keyboard.press("Enter")
-
-            # Ждем загрузки товаров и прокручиваем вниз
-            page.wait_for_timeout(4000)
-            page.mouse.wheel(0, 1200)
-            page.wait_for_timeout(2000)
-
-            product_links = page.query_selector_all("a[href*='/product/']")
-            print(f"[Ozon] Найдено ссылок на товары: {len(product_links)}")
-
-            seen_titles = set()
-            for link in product_links:
-                if len(results) >= limit:
-                    break
-
-                card = link.evaluate_handle(
-                    "el => el.closest('div[data-index]') || el.parentElement.parentElement.parentElement"
-                )
-                if not card:
+            data = response.json()
+            for key, raw_widget in data.get("widgetStates", {}).items():
+                if "searchResultsV2" not in key or not isinstance(raw_widget, str):
                     continue
 
-                card_text = card.inner_text()
-                price_match = re.search(r"(\d[\d\s\xa0]*)\s*₽", card_text)
-                if not price_match:
-                    continue
+                widget_json = json.loads(raw_widget)
+                for item in widget_json.get("items", []):
+                    title, price, rating, reviews_count = "", 0.0, 0.0, 0
 
-                raw_price = re.sub(r"[^\d]", "", price_match.group(1))
-                price = float(raw_price) if raw_price else 0.0
+                    raw_link = item.get("action", {}).get("link", "")
+                    product_url = self.normalize_url(raw_link.split("?")[0])
 
-                lines = [
-                    line.strip() for line in card_text.split("\n")
-                    if len(line.strip()) > 12 and "₽" not in line and "%" not in line and "отзыв" not in line.lower()
-                ]
-                title = max(lines, key=len) if lines else ""
+                    images = item.get("tileImage", {}).get("items", [])
+                    image_url = images[0].get("image", {}).get("link", "") if images else ""
 
-                if price > 0 and title and title not in seen_titles:
-                    seen_titles.add(title)
-                    results.append({
-                        "title": title,
-                        "shop": "Ozon",
-                        "price": price
-                    })
+                    for state in item.get("mainState", []):
+                        s_type = state.get("type")
+                        if s_type == "textAtom" and state.get("id") == "name":
+                            title = state.get("textAtom", {}).get("text", "").strip()
+                        elif s_type == "priceV2":
+                            prices = state.get("priceV2", {}).get("price", [])
+                            if prices:
+                                price = self.clean_price(prices[0].get("text", "") + " ₽")
+                        elif s_type == "labelList":
+                            for lbl in state.get("labelList", {}).get("items", []):
+                                lbl_text = lbl.get("title", "").strip()
+                                if re.fullmatch(r"[1-5][.,]\d", lbl_text):
+                                    rating = float(lbl_text.replace(",", "."))
+                                elif "отзыв" in lbl_text.lower() or re.fullmatch(r"[\d\s\xa0]+", lbl_text):
+                                    digits = re.sub(r"[^\d]", "", lbl_text)
+                                    if digits:
+                                        reviews_count = int(digits)
 
-        except Exception as e:
-            print(f"[Ozon] Ошибка подключения или парсинга: {e}")
+                    if title and price > 0:
+                        self._api_items.append({
+                            "title": title,
+                            "shop": self.SHOP_NAME,
+                            "price": price,
+                            "product_url": product_url,
+                            "image_url": image_url,
+                            "rating": rating,
+                            "reviews_count": reviews_count,
+                        })
+        except Exception:
+            pass
 
-    if results:
-        save_to_postgres(results)
-    else:
-        print("[Ozon] Товары не найдены.")
+    def parse(self, query: str, limit: int = 10, retries: int = 2) -> List[Dict]:
+        self.ensure_chrome()
+        encoded_query = urllib.parse.quote(query)
+        target_url = f"{self.BASE_URL}/search/?text={encoded_query}"
+        final_results: List[Dict] = []
 
-    return results
+        for attempt in range(1, retries + 1):
+            self._api_items.clear()
+            with sync_playwright() as p:
+                browser = p.chromium.connect_over_cdp(self.endpoint)
+                context = browser.contexts[0] if browser.contexts else browser.new_context()
+                page = context.new_page()
+                page.on("response", self._intercept_api)
+
+                try:
+                    page.goto(target_url, wait_until="domcontentloaded", timeout=35000)
+                    page.wait_for_timeout(4500)
+                    page.mouse.wheel(0, 1400)
+                    page.wait_for_timeout(2500)
+
+                    if self._api_items:
+                        seen = set()
+                        for item in self._api_items:
+                            if item["title"] not in seen and len(final_results) < limit:
+                                seen.add(item["title"])
+                                final_results.append(item)
+
+                    if len(final_results) < limit:
+                        dom_items = self.extract_cards(
+                            page,
+                            "div[data-widget='searchResultsV2'] > div > div, div.tile-root",
+                            limit - len(final_results),
+                        )
+                        existing = {x["title"] for x in final_results}
+                        for item in dom_items:
+                            if item["title"] not in existing:
+                                final_results.append(item)
+                except Exception as e:
+                    print(f"[{self.SHOP_NAME}] Сбой на попытке {attempt}: {e}")
+                finally:
+                    page.remove_listener("response", self._intercept_api)
+                    page.close()
+
+            if final_results:
+                break
+            time.sleep(2)
+
+        if final_results:
+            self.save_to_db(final_results)
+
+        return final_results
+
+
+def parse_ozon(query: str, limit: int = 10) -> List[Dict]:
+    return OzonParser().parse(query=query, limit=limit)
 
 
 if __name__ == "__main__":
-    test_query = "ноутбук"
-    print(f"Ищем на Ozon через подключенный Chrome: {test_query}...")
-    items = parse_ozon(test_query, limit=5)
-
-    for item in items:
-        print(f"- {item['title']} | Цена: {item['price']} ₽")
+    for item in parse_ozon("наушники", limit=5):
+        print(f"- {item['title']} | {item['price']} ₽ | Рейтинг: {item['rating']} ({item['reviews_count']} отзывов)")
