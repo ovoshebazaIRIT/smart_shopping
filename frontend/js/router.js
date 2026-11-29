@@ -23,7 +23,6 @@
     return '#' + path + (qs ? '?' + qs : '');
   }
 
-  /** Ключ страницы без учёта карточки товара: по нему решаем, нужен ли полный перерендер. */
   function baseKey(path, params) {
     var copy = new URLSearchParams(params.toString());
     copy.delete('product');

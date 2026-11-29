@@ -14,6 +14,16 @@
       '<button class="search__submit" type="submit">Найти</button>' +
       '</form>' +
       '</div>' +
+      '<button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false"' +
+      ' aria-label="Включить тёмную тему" title="Тёмная тема">' +
+      '<svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" width="18" height="18"' +
+      ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>' +
+      '<svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" width="18" height="18"' +
+      ' fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="4"/>' +
+      '<path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>' +
+      '</button>' +
       '<a class="header__account" href="#/account">Личный кабинет</a>' +
       '</div>' +
       '<div class="header__bottom">' +
@@ -67,6 +77,13 @@
         window.US.router.navigate('/search', params);
       });
     }
+
+    var themeButton = document.querySelector('[data-theme-toggle]');
+    if (themeButton && window.US.theme) {
+      themeButton.addEventListener('click', function () {
+        window.US.theme.toggle();
+      });
+    }
   }
 
   function mount() {
@@ -75,7 +92,8 @@
     app.innerHTML = headerHtml() + '<main class="app__main" id="main"></main>' + footerHtml();
     mainEl = document.getElementById('main');
     bindHeader();
-    // Делегирование кликов по карточкам живёт на <main> и переживает смену страниц.
+    if (window.US.theme) window.US.theme.init();
+    // клики ловим на main: он не перерисовывается при смене страниц
     window.US.ui.bindCards(mainEl);
     window.US.store.notify();
     return mainEl;

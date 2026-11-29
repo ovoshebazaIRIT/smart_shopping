@@ -1,4 +1,4 @@
-/* ---------- Поисковая строка ---------- */
+/* поиск */
 .search {
   display: flex;
   align-items: stretch;
@@ -35,7 +35,7 @@
   flex-shrink: 0;
   padding: 0 20px;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 14px;
 }
 
@@ -43,7 +43,7 @@
   background: var(--color-accent-hover);
 }
 
-/* ---------- Чипы ---------- */
+/* Чипы */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -71,7 +71,7 @@
   font-weight: 600;
 }
 
-/* ---------- Сетка и карточки товаров ---------- */
+/* карточки */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -173,7 +173,7 @@
   flex: 1 1 auto;
 }
 
-/* ---------- Модальное окно ---------- */
+/* Модальное окно */
 .modal {
   position: fixed;
   inset: 0;
@@ -182,7 +182,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 40px 16px;
-  background: rgba(28, 30, 33, 0.5);
+  background: var(--color-overlay);
   overflow-y: auto;
 }
 
@@ -191,7 +191,9 @@
   width: min(880px, 100%);
   padding: 24px;
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 }
 
 .modal__close {
@@ -213,7 +215,7 @@
   color: var(--color-accent);
 }
 
-/* ---------- Карточка товара ---------- */
+/* карточка товара в модалке */
 .product-modal__eyebrow {
   font-size: 11px;
   letter-spacing: 0.04em;
@@ -335,6 +337,35 @@
   font-weight: 600 !important;
 }
 
+.offers__unknown {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.offers__no-reviews {
+  color: var(--color-warning) !important;
+}
+
+.offers__shop-link {
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--color-border-strong);
+}
+
+.offers__shop-link:hover {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+.offers__go {
+  color: var(--color-accent);
+  font-size: 13px;
+}
+
+.offers__go:hover {
+  color: var(--color-accent-hover);
+}
+
 .recommendation {
   margin-top: 14px;
   padding: 12px 14px;
@@ -365,7 +396,7 @@
   margin-top: 16px;
 }
 
-/* ---------- Пустые состояния ---------- */
+/* Пустые состояния */
 .empty {
   display: flex;
   flex-direction: column;
@@ -396,7 +427,7 @@
   margin-top: 8px;
 }
 
-/* ---------- Хлебные крошки ---------- */
+/* Хлебные крошки */
 .breadcrumbs {
   display: flex;
   gap: 6px;

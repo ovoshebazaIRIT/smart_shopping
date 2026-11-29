@@ -1,4 +1,4 @@
-/* ---------- Главная ---------- */
+/* Главная */
 .page {
   padding-top: 20px;
 }
@@ -81,7 +81,7 @@
   justify-content: center;
 }
 
-/* ---------- Страница поиска ---------- */
+/* каталог */
 .search-page {
   padding-bottom: 20px;
 }
@@ -149,7 +149,60 @@
   font-size: 13px;
 }
 
-/* ---------- Личный кабинет ---------- */
+/* товары из базы */
+.live {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.live__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.live__title {
+  font-size: 16px;
+}
+
+.live__source {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.live__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.live__note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.card--live {
+  border-style: dashed;
+}
+
+/* длинные названия обрезаем, иначе сетка разъезжается */
+.card--live .card__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Личный кабинет */
 .account {
   padding-bottom: 20px;
 }
@@ -234,7 +287,7 @@
   min-width: 0;
 }
 
-/* ---------- Панели ---------- */
+/* Панели */
 .panel {
   padding: 18px;
   background: var(--color-surface);
@@ -283,7 +336,7 @@
   color: var(--color-muted);
 }
 
-/* ---------- Предпочтения ---------- */
+/* Предпочтения */
 .preference {
   display: flex;
   flex-direction: column;
@@ -301,7 +354,7 @@
   font-weight: 600;
 }
 
-/* ---------- История ---------- */
+/* История */
 .history {
   margin-top: 14px;
   border: 1px solid var(--color-border);
@@ -345,7 +398,7 @@
   text-decoration: underline;
 }
 
-/* ---------- 404 ---------- */
+/* 404 */
 .notfound {
   padding: 60px 20px;
 }
@@ -374,7 +427,7 @@
   margin-top: 14px;
 }
 
-/* ---------- Адаптив ---------- */
+/* Адаптив */
 @media (max-width: 1000px) {
   .squares--four {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -20,7 +20,6 @@
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
     } catch (error) {
-      /* приватный режим — избранное живёт до перезагрузки */
     }
   }
 

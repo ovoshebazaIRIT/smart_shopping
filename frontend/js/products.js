@@ -11,9 +11,10 @@
     return window.US.data.SHOP_BY_ID[id];
   }
 
-  /** Ограничение бюджета из запроса «... до 50 000 рублей». */
+  var BUDGET_RE = /до\s*([\d\s]{3,9})/i;
+
   function parseBudget(query) {
-    var match = query.match(/до\s*([\d\s]{3,9})/i);
+    var match = query.match(BUDGET_RE);
     if (!match) return null;
     var value = Number(match[1].replace(/\s/g, ''));
     return Number.isFinite(value) && value > 0 ? value : null;
@@ -21,11 +22,13 @@
 
   function tokenize(query) {
     return query
+      .replace(BUDGET_RE, ' ') // «до 50 000» — это бюджет, а не слово для поиска
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       .split(/\s+/)
       .filter(function (token) {
-        return token.length > 1 && STOP_WORDS.indexOf(token) === -1 && !/^\d+$/.test(token);
+        // числа не выбрасываем: honor 600 и honor 200 — разные модели
+        return token.length > 1 && STOP_WORDS.indexOf(token) === -1;
       });
   }
 
@@ -44,7 +47,8 @@
       }
       if (tokens.length === 0) return true;
       var text = haystack(product);
-      return tokens.some(function (token) { return text.indexOf(token) !== -1; });
+      // нужны все слова, иначе «кеды converse» находит vans
+      return tokens.every(function (token) { return text.indexOf(token) !== -1; });
     });
   }
 
@@ -109,7 +113,6 @@
     return sorted.sort(function (a, b) { return b.score - a.score; });
   }
 
-  /** Текст-объяснение, почему система советует этот вариант. */
   function buildRecommendation(view) {
     var best = view.bestOffer;
     var parts = [

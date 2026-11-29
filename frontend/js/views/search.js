@@ -12,6 +12,7 @@
   var state = null;
   var observer = null;
   var handlers = null;
+  var liveToken = 0;
 
   function normalizeSort(value) {
     return SORTS.indexOf(value) === -1 ? 'relevance' : value;
@@ -81,12 +82,19 @@
   function paintSummary() {
     var node = document.getElementById('catalog-summary');
     if (!node || !state) return;
-    if (state.status === 'loading') {
+    if (state.status === 'loading' && state.dbItems.length === 0) {
       node.textContent = 'Загружаем предложения…';
       return;
     }
-    node.textContent = 'Найдено ' + state.total + ' ' +
-      window.US.format.plural(state.total, 'товар', 'товара', 'товаров');
+    if (state.dbLoading && state.dbItems.length === 0) {
+      node.textContent = state.filters.query
+        ? 'Такого товара нет в базе — парсеры собирают данные из магазинов. Это занимает до минуты.'
+        : 'Загружаем сохранённые товары…';
+      return;
+    }
+    var total = state.dbItems.length + state.total;
+    node.textContent = 'Найдено ' + total + ' ' +
+      window.US.format.plural(total, 'товар', 'товара', 'товаров');
   }
 
   function paintBody() {
@@ -103,7 +111,7 @@
       return;
     }
 
-    if (state.status === 'ready' && state.items.length === 0) {
+    if (state.status === 'ready' && state.items.length === 0 && state.dbItems.length === 0) {
       node.innerHTML =
         '<div class="empty">' +
         '<h2 class="empty__title">Ничего не нашлось</h2>' +
@@ -117,12 +125,15 @@
       return;
     }
 
-    var html = '';
-    if (state.status === 'loading') {
-      html = ui.skeletons(window.US.catalog.PAGE_SIZE);
-    } else {
-      html = state.items.map(function (view, index) {
-        return ui.productCard(view, { recommended: index === 0 && state.filters.sort === 'relevance' });
+    var html = state.dbItems.map(liveCard).join('');
+
+    if (state.status === 'loading' && state.dbItems.length === 0) {
+      html += ui.skeletons(window.US.catalog.PAGE_SIZE);
+    } else if (state.status !== 'loading') {
+      html += state.items.map(function (view, index) {
+        return ui.productCard(view, {
+          recommended: index === 0 && state.filters.sort === 'relevance' && state.dbItems.length === 0,
+        });
       }).join('');
       if (state.status === 'loadingMore') html += ui.skeletons(3);
     }
@@ -152,10 +163,12 @@
         (state.status === 'loadingMore' ? ' disabled' : '') + '>' +
         (state.status === 'loadingMore' ? 'Загружаем…' : 'Показать ещё') + '</button>',
       );
-    } else if (state.items.length > 0) {
+    } else if (state.items.length > 0 || state.dbItems.length > 0) {
+      var shown = state.dbItems.length + state.items.length;
+      var all = state.dbItems.length + state.total;
       parts.push(
-        '<p class="catalog__end" role="status">Показано ' + state.items.length + ' из ' +
-        state.total + ' — список закончился</p>',
+        '<p class="catalog__end" role="status">Показано ' + shown + ' из ' +
+        all + ' — список закончился</p>',
       );
     }
 
@@ -179,6 +192,90 @@
     paintBody();
     paintFooter();
     window.US.store.notify();
+  }
+
+  function guessCategory(title) {
+    var text = title.toLowerCase();
+    if (/наушник|колонк|саундбар|аудио|airpods/.test(text)) return 'audio';
+    if (/чайник|пылесос|мультивар|кофемаш|утюг|микроволнов|тостер|кофемолк|техник/.test(text)) {
+      return 'appliances';
+    }
+    if (/куртк|пуховик|кроссовк|ботинк|джинс|худи|одежд|размер/.test(text)) return 'clothing';
+    return 'electronics';
+  }
+
+  function liveCard(product) {
+    var shops = product.shopNames || [];
+    if (!shops.length) {
+      product.offers.forEach(function (offer) {
+        if (shops.indexOf(offer.shop) === -1) shops.push(offer.shop);
+      });
+    }
+
+    // рейтинг берём у первого предложения, где он вообще есть
+    var rating = product.rating;
+    var reviews = 0;
+    if (!rating) {
+      product.offers.forEach(function (offer) {
+        if (offer.rating > 0) {
+          rating = offer.rating;
+          reviews = offer.reviewsCount || 0;
+        }
+      });
+    } else {
+      var rated = product.offers.filter(function (offer) { return offer.rating > 0; });
+      reviews = rated.reduce(function (sum, offer) { return sum + (offer.reviewsCount || 0); }, 0);
+    }
+
+    var view = {
+      product: {
+        id: product.id,
+        title: product.title,
+        category: guessCategory(product.title),
+        specs: shops,
+        rating: rating || null,
+        reviews: reviews,
+      },
+      minPrice: product.minPrice,
+      offerCount: product.offers.length,
+      fastestDelivery: null,
+      bestOffer: { offer: { deliveryCost: null, deliveryDays: null }, shop: { name: shops[0] } },
+      score: 0,
+    };
+
+    return window.US.ui.productCard(view, { live: true });
+  }
+
+  function loadDb(query) {
+    if (!window.US.api) return;
+
+    var token = (liveToken += 1);
+    var request = query && query.length >= 2
+      ? window.US.api.products(query)
+      : window.US.api.catalog(1, 50);
+
+    if (state) {
+      state.dbLoading = true;
+      paintSummary();
+    }
+
+    request
+      .then(function (data) {
+        if (!state || token !== liveToken) return;
+        state.dbItems = data.items || [];
+        state.dbLoading = false;
+        window.US.live.set(state.dbItems);
+        paint();
+      })
+      .catch(function (error) {
+        if (!state || token !== liveToken) return;
+        if (!window.US.api.isAbort(error)) {
+          console.info('[catalog] API недоступен, показываем демо-каталог:', error.message);
+        }
+        state.dbItems = [];
+        state.dbLoading = false;
+        paint();
+      });
   }
 
   function loadFirst() {
@@ -294,6 +391,12 @@
 
       if (event.target.closest('[data-reset]')) {
         window.US.router.navigate('/search', new URLSearchParams());
+        return;
+      }
+
+      var liveOpen = event.target.closest('[data-live-open]');
+      if (liveOpen) {
+        window.US.modal.open(liveOpen.getAttribute('data-live-open'));
       }
     };
 
@@ -309,6 +412,7 @@
       filters: filters,
       page: 0,
       items: [],
+      dbItems: [],
       total: 0,
       status: 'loading',
       hasMore: false,
@@ -323,18 +427,20 @@
     window.scrollTo(0, 0);
     bind();
     loadFirst();
+    loadDb(filters.query);
 
-    if (params.get('product')) window.US.modal.open(params.get('product'));
+    if (params.get('product')) window.US.modal.open(params.get('product'), { fromRouter: true });
   }
 
   function onParams(params) {
     var id = params.get('product');
-    if (id) window.US.modal.open(id);
+    if (id) window.US.modal.open(id, { fromRouter: true });
     else window.US.modal.close();
   }
 
   function destroy() {
     if (state) state.requestId += 1;
+    liveToken += 1;
     if (observer) {
       observer.disconnect();
       observer = null;

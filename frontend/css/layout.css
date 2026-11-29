@@ -1,4 +1,4 @@
-/* ---------- Шапка ---------- */
+/* Шапка */
 .header {
   position: sticky;
   top: 0;
@@ -41,6 +41,36 @@
   color: var(--color-accent);
 }
 
+.theme-toggle {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.theme-toggle__icon--sun {
+  display: none;
+}
+
+:root[data-theme='dark'] .theme-toggle__icon--sun {
+  display: block;
+}
+
+:root[data-theme='dark'] .theme-toggle__icon--moon {
+  display: none;
+}
+
 .header__bottom {
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -78,13 +108,13 @@
   padding: 0 5px;
   border-radius: 9px;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 11px;
   line-height: 18px;
   text-align: center;
 }
 
-/* ---------- Подвал ---------- */
+/* Подвал */
 .footer {
   margin-top: 32px;
   background: var(--color-surface);
@@ -153,9 +183,15 @@
   }
 
   .header__account {
-    margin-left: auto;
+    margin-left: 0;
     padding: 7px 12px;
     font-size: 13px;
+  }
+
+  .theme-toggle {
+    margin-left: auto;
+    width: 36px;
+    height: 36px;
   }
 
   .header__search {

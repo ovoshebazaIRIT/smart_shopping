@@ -1,7 +1,3 @@
-/*
- * Данные каталога «Умный Шопинг».
- * Сгенерировано из TS-версии, зависимостей нет: подключается обычным <script>.
- */
 (function () {
   'use strict';
 
@@ -12,7 +8,6 @@ const CATEGORIES = [
   { id: 'clothing', title: 'Одежда и обувь' },
 ];
 
-/** Быстрый переход к популярным видам товаров на главной. */
 const QUICK_LINKS = [
   { id: 'phones', title: 'Смартфоны', query: 'смартфон' },
   { id: 'tv', title: 'Телевизоры', query: 'телевизор' },
@@ -39,11 +34,6 @@ const CATEGORY_BY_ID = Object.fromEntries(
   CATEGORIES.map((category) => [category.id, category]),
 );;
 
-/**
- * Демонстрационный набор товаров и предложений.
- * На следующем этапе данные будут приходить из API агрегатора,
- * структура `Product` уже описывает нужный формат ответа.
- */
 const PRODUCTS = [
   {
     id: 'iphone-16-128',
@@ -259,7 +249,6 @@ const PRODUCTS = [
   },
 ];
 
-/** Заглушка профиля: данные будут приходить из личного кабинета после авторизации. */
 const CURRENT_USER = {
   name: 'Мария',
   email: 'maria@example.com',
@@ -270,14 +259,8 @@ const CURRENT_USER = {
   favoriteCategories: ['electronics', 'audio'],
 };;
 
-/**
- * Расширенный каталог для ленты.
- * Базовые товары лежат в `products.ts`, здесь — дополнительные позиции,
- * чтобы пагинация и бесконечная прокрутка работали на реальном объёме.
- */
-
 const EXTRA = [
-  // --- смартфоны ---
+  // смартфоны
   ['samsung-a16', 'Смартфон Samsung Galaxy A16 128 ГБ', 'Samsung', 'electronics', 15990, 4.4, 420, ['6.7" Super AMOLED', 'Exynos 1330', '128 ГБ', 'камера 50 Мп']],
   ['redmi-13c', 'Смартфон Xiaomi Redmi 13C 128 ГБ', 'Xiaomi', 'electronics', 11990, 4.2, 1180, ['6.74" IPS', 'Helio G85', '128 ГБ', 'камера 50 Мп']],
   ['realme-12-pro', 'Смартфон realme 12 Pro 256 ГБ', 'realme', 'electronics', 24990, 4.6, 640, ['6.7" AMOLED', 'Snapdragon 6 Gen 1', '256 ГБ', 'камера 50 Мп']],
@@ -289,21 +272,21 @@ const EXTRA = [
   ['xiaomi-14t-pro', 'Смартфон Xiaomi 14T Pro 512 ГБ', 'Xiaomi', 'electronics', 64990, 4.8, 520, ['6.67" AMOLED', 'Dimensity 9300+', '512 ГБ', 'зарядка 120 Вт']],
   ['iphone-15', 'Смартфон Apple iPhone 15 128 ГБ', 'Apple', 'electronics', 62990, 4.9, 3120, ['6.1" OLED', 'A16 Bionic', '128 ГБ', 'камера 48 Мп']],
 
-  // --- ноутбуки ---
+  // ноутбуки
   ['lenovo-ideapad-3', 'Ноутбук Lenovo IdeaPad Slim 3 15 (Ryzen 5, 16 ГБ)', 'Lenovo', 'electronics', 42990, 4.5, 620, ['15.6" FullHD', 'Ryzen 5 7530U', '16 ГБ RAM', 'SSD 512 ГБ']],
   ['hp-pavilion-15', 'Ноутбук HP Pavilion 15 (Core i5, 16 ГБ)', 'HP', 'electronics', 54990, 4.4, 410, ['15.6" FullHD', 'Core i5-1335U', '16 ГБ RAM', 'SSD 512 ГБ']],
   ['acer-aspire-5', 'Ноутбук Acer Aspire 5 (Ryzen 5, 8 ГБ)', 'Acer', 'electronics', 39990, 4.3, 730, ['15.6" FullHD', 'Ryzen 5 5500U', '8 ГБ RAM', 'SSD 256 ГБ']],
   ['msi-modern-14', 'Ноутбук MSI Modern 14 (Core i5, 16 ГБ)', 'MSI', 'electronics', 49990, 4.5, 260, ['14" FullHD', 'Core i5-1235U', '16 ГБ RAM', 'SSD 512 ГБ']],
   ['matebook-d15', 'Ноутбук Huawei MateBook D 15 (Core i5, 16 ГБ)', 'Huawei', 'electronics', 45990, 4.6, 540, ['15.6" FullHD', 'Core i5-12450H', '16 ГБ RAM', 'SSD 512 ГБ']],
 
-  // --- телевизоры ---
+  // телевизоры
   ['samsung-cu7100', 'Телевизор Samsung UE50CU7100 50"', 'Samsung', 'electronics', 42990, 4.6, 830, ['50" 4K UHD', 'Smart TV', 'HDR10+', '3× HDMI']],
   ['lg-43ur78006', 'Телевизор LG 43UR78006 43"', 'LG', 'electronics', 32990, 4.5, 610, ['43" 4K UHD', 'webOS 23', 'HDR10', '2× HDMI']],
   ['xiaomi-tv-a2', 'Телевизор Xiaomi TV A2 43"', 'Xiaomi', 'electronics', 27990, 4.4, 920, ['43" 4K UHD', 'Android TV', 'Google Assistant', '2× HDMI']],
   ['haier-55-s4', 'Телевизор Haier 55 Smart TV S4 55"', 'Haier', 'electronics', 36990, 4.3, 340, ['55" 4K UHD', 'Smart TV', 'HDR10', '3× HDMI']],
   ['hisense-50a6k', 'Телевизор Hisense 50A6K 50"', 'Hisense', 'electronics', 33990, 4.4, 480, ['50" 4K UHD', 'VIDAA U6', 'Dolby Vision', '3× HDMI']],
 
-  // --- аудио ---
+  // аудио
   ['jbl-tune-770nc', 'Наушники JBL Tune 770NC', 'JBL', 'audio', 8990, 4.4, 2380, ['накладные', 'шумоподавление', '70 ч работы', 'Bluetooth 5.3']],
   ['marshall-major-v', 'Наушники Marshall Major V', 'Marshall', 'audio', 14990, 4.6, 410, ['накладные', '100 ч работы', 'Bluetooth 5.2', 'складная конструкция']],
   ['sony-wf1000xm5', 'Наушники Sony WF-1000XM5', 'Sony', 'audio', 21990, 4.8, 1620, ['TWS', 'шумоподавление', '8 ч в наушниках', 'LDAC']],
@@ -311,7 +294,7 @@ const EXTRA = [
   ['sennheiser-accentum', 'Наушники Sennheiser Accentum', 'Sennheiser', 'audio', 17990, 4.7, 380, ['накладные', 'шумоподавление', '50 ч работы', 'USB-C']],
   ['freebuds-6i', 'Наушники Huawei FreeBuds 6i', 'Huawei', 'audio', 6990, 4.4, 1260, ['TWS', 'шумоподавление', '8 ч работы', 'быстрая зарядка']],
 
-  // --- бытовая техника ---
+  // бытовая техника
   ['bosch-twk8611p', 'Чайник Bosch TWK8611P', 'Bosch', 'appliances', 8899, 4.6, 1120, ['1.5 л', '2400 Вт', 'нержавеющая сталь', 'набор температур']],
   ['bosch-twk3p420', 'Чайник Bosch TWK3P420', 'Bosch', 'appliances', 5735, 4.5, 890, ['1.7 л', '2400 Вт', 'поворотная база', 'индикатор уровня воды']],
   ['bosch-tat3p420', 'Тостер Bosch TAT3P420', 'Bosch', 'appliances', 10400, 4.5, 340, ['2 отделения', '815 Вт', '8 степеней прожарки', 'поддон для крошек']],
@@ -321,7 +304,7 @@ const EXTRA = [
   ['philips-dst5030', 'Утюг Philips DST5030', 'Philips', 'appliances', 4290, 4.6, 1740, ['2600 Вт', 'паровой удар 180 г', 'керамическая подошва', 'автоотключение']],
   ['lg-ms2042db', 'Микроволновка LG MS-2042DB', 'LG', 'appliances', 7990, 4.4, 1180, ['20 л', 'гриль', '700 Вт', 'био-керамическое покрытие']],
 
-  // --- одежда и обувь ---
+  // одежда и обувь
   ['columbia-powder-lite', 'Куртка Columbia Powder Lite', 'Columbia', 'clothing', 12990, 4.5, 720, ['утеплитель Omni-Heat', 'мужская', 'водоотталкивающая']],
   ['uniqlo-uld', 'Пуховик Uniqlo Ultra Light Down', 'Uniqlo', 'clothing', 9990, 4.4, 1180, ['пух 90/10', 'складной', 'женский']],
   ['timberland-6inch', 'Ботинки Timberland 6-Inch Premium', 'Timberland', 'clothing', 19990, 4.7, 640, ['натуральная кожа', 'водонепроницаемые', 'размеры 40–45']],
@@ -374,7 +357,6 @@ const EXTRA_PRODUCTS = EXTRA.map(([id, title, brand, category, price, rating, re
   offers: buildOffers(price, category),
 }));
 
-/** Полный каталог: базовые товары + расширение для пагинации. */
 const CATALOG = [...PRODUCTS, ...EXTRA_PRODUCTS];
 
   window.US = window.US || {};
